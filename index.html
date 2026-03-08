@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindShift — Daily AI Wisdom</title>
+  <meta name="description" content="AI-generated philosophical quotes. Three modes. Daily delivery." />
+  <meta name="theme-color" content="#0a0a0f" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MindShift" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --bg2: #0f0f1a;
+      --surface: #13131f;
+      --surface2: #1a1a2a;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #e8e4d8;
+      --text2: #b8b4a8;
+      --muted: #6b6880;
+      --accent: #c9a96e;
+      --accent2: #8b6fc7;
+      --danger: #e05c5c;
+      --success: #78c878;
+
+      /* Mode-specific colors (swapped via JS) */
+      --mode-color: #c9a96e;
+      --mode-glow: rgba(201,169,110,0.12);
+    }
+
+    /* ── MODE THEMES ── */
+    body.mode-brutal {
+      --mode-color: #e05c5c;
+      --mode-glow: rgba(224,92,92,0.1);
+      --accent2: #c44;
+    }
+    body.mode-calm {
+      --mode-color: #7bc4d4;
+      --mode-glow: rgba(123,196,212,0.1);
+      --accent2: #5aa8b8;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.4s ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 15% 10%, var(--mode-glow) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 60% at 85% 85%, rgba(201,169,110,0.05) 0%, transparent 55%);
+      pointer-events: none; z-index: 0;
+      transition: background 0.6s ease;
+    }
+
+    #app {
+      position: relative; z-index: 1;
+      max-width: 700px; margin: 0 auto; padding: 0 24px;
+    }
+
+    /* ══════════════════════════════════════
+       HEADER
+    ══════════════════════════════════════ */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 28px 0 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-name {
+      font-size: 20px; font-weight: 600;
+      letter-spacing: 0.1em; color: var(--accent);
+    }
+    .logo-sub {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.28em; color: var(--muted); text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+
+    /* ── STREAK BADGE ── */
+    .streak-badge {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(201,169,110,0.08);
+      border: 1px solid rgba(201,169,110,0.2);
+      border-radius: 100px; padding: 7px 14px;
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      color: var(--accent); cursor: default;
+      position: relative; transition: all 0.3s;
+    }
+    .streak-badge:hover .streak-tooltip { opacity: 1; pointer-events: all; }
+    .streak-badge.milestone {
+      animation: streakPulse 1s ease;
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(201,169,110,0.3);
+    }
+    .streak-fire { font-size: 13px; }
+    .streak-count { font-variant-numeric: tabular-nums; }
+    .streak-label { color: var(--muted); }
+
+    .streak-tooltip {
+      position: absolute; bottom: calc(100% + 10px); right: 0;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 12px 16px;
+      font-size: 10px; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+      min-width: 180px;
+    }
+    .streak-tooltip-title { color: var(--accent); margin-bottom: 4px; }
+    .streak-tooltip-row { color: var(--muted); margin-top: 3px; }
+    .streak-tooltip-row span { color: var(--text); }
+
+    /* ══════════════════════════════════════
+       PERSONALITY MODE SELECTOR  ← NEW
+    ══════════════════════════════════════ */
+    .mode-section {
+      padding: 24px 0 8px;
+    }
+
+    .mode-label {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 14px;
+    }
+
+    .mode-selector {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin-bottom: 28px;
+    }
+
+    .mode-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 12px;
+      cursor: pointer; transition: all 0.25s;
+      text-align: center; position: relative; overflow: hidden;
+    }
+    .mode-btn::before {
+      content: '';
+      position: absolute; inset: 0; opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .mode-btn:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+    .mode-btn[data-mode="wisdom"]::before { background: radial-gradient(circle at 50% 0%, rgba(201,169,110,0.12), transparent 70%); }
+    .mode-btn[data-mode="brutal"]::before { background: radial-gradient(circle at 50% 0%, rgba(224,92,92,0.12), transparent 70%); }
+    .mode-btn[data-mode="calm"]::before   { background: radial-gradient(circle at 50% 0%, rgba(123,196,212,0.12), transparent 70%); }
+
+    .mode-btn.active::before { opacity: 1; }
+    .mode-btn.active[data-mode="wisdom"] { border-color: rgba(201,169,110,0.5); }
+    .mode-btn.active[data-mode="brutal"] { border-color: rgba(224,92,92,0.5); }
+    .mode-btn.active[data-mode="calm"]   { border-color: rgba(123,196,212,0.5); }
+
+    .mode-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+    .mode-name {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      display: block; margin-bottom: 5px;
+    }
+    .mode-btn[data-mode="wisdom"] .mode-name { color: #c9a96e; }
+    .mode-btn[data-mode="brutal"] .mode-name { color: #e05c5c; }
+    .mode-btn[data-mode="calm"]   .mode-name { color: #7bc4d4; }
+
+    .mode-desc {
+      font-size: 11px; color: var(--muted);
+      line-height: 1.4; display: block;
+    }
+
+    /* ══════════════════════════════════════
+       QUOTE STAGE
+    ══════════════════════════════════════ */
+    .quote-stage {
+      padding: 52px 0 40px; text-align: center;
+      position: relative; min-height: 240px;
+    }
+
+    .quote-category-pill {
+      display: inline-block;
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--accent2); border: 1px solid rgba(139,111,199,0.3);
+      padding: 5px 14px; border-radius: 100px; margin-bottom: 32px;
+      opacity: 0; animation: fadeUp 0.5s 0.15s ease forwards;
+    }
+
+    .quote-text {
+      font-size: clamp(20px, 4vw, 30px); font-weight: 300; font-style: italic;
+      line-height: 1.65; color: var(--text);
+      max-width: 540px; margin: 0 auto 36px;
+      opacity: 0; animation: fadeUp 0.7s 0.3s ease forwards;
+    }
+    .quote-mark { color: var(--mode-color); font-size: 1.3em; line-height: 0; vertical-align: -0.2em; transition: color 0.4s; }
+
+    .quote-loading {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 18px; padding: 56px 0;
+    }
+    .loading-ring {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--mode-color);
+      border-top-color: transparent;
+      animation: spin 1s linear infinite;
+      transition: border-color 0.4s;
+    }
+    .loading-text {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase;
+    }
+    .loading-mode {
+      font-size: 11px; color: var(--mode-color);
+      font-style: italic; transition: color 0.4s;
+    }
+
+    /* ── Quote Actions ── */
+    .quote-actions {
+      display: flex; justify-content: center;
+      flex-wrap: wrap; gap: 10px;
+      opacity: 0; animation: fadeUp 0.5s 0.55s ease forwards;
+    }
+
+    .action-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); padding: 9px 18px; border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .action-btn:hover { border-color: var(--mode-color); color: var(--mode-color); background: var(--mode-glow); }
+    .action-btn.active { border-color: var(--mode-color); color: var(--mode-color); background: var(--mode-glow); }
+    .action-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    /* ── Generate Button ── */
+    .generate-btn {
+      width: 100%; background: transparent;
+      border: 1px solid rgba(201,169,110,0.25);
+      color: var(--mode-color); padding: 15px;
+      border-radius: 12px; font-family: 'Cormorant Garamond', serif;
+      font-size: 17px; font-style: italic;
+      cursor: pointer; transition: all 0.3s; margin-bottom: 36px;
+      letter-spacing: 0.05em;
+    }
+    .generate-btn:hover {
+      background: var(--mode-glow);
+      border-color: var(--mode-color);
+      box-shadow: 0 0 32px var(--mode-glow);
+    }
+    .generate-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ══════════════════════════════════════
+       SECTION DIVIDERS
+    ══════════════════════════════════════ */
+    .section-divider {
+      display: flex; align-items: center; gap: 14px;
+      margin: 4px 0 28px;
+    }
+    .divider-line { flex: 1; height: 1px; background: var(--border); }
+    .divider-label {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted);
+    }
+
+    /* ══════════════════════════════════════
+       STREAK PANEL  ← NEW
+    ══════════════════════════════════════ */
+    .streak-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px 28px; margin-bottom: 36px;
+      display: flex; align-items: center; gap: 24px;
+    }
+    .streak-big {
+      text-align: center; flex-shrink: 0;
+    }
+    .streak-big-num {
+      font-size: 52px; font-weight: 300; color: var(--accent);
+      line-height: 1; font-variant-numeric: tabular-nums;
+    }
+    .streak-big-label {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted); margin-top: 4px;
+    }
+    .streak-divider { width: 1px; height: 60px; background: var(--border); flex-shrink: 0; }
+    .streak-details { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .streak-detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .streak-detail-key {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.1em; color: var(--muted);
+    }
+    .streak-detail-val {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text);
+    }
+
+    /* Streak calendar dots */
+    .streak-dots {
+      display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap;
+    }
+    .streak-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--surface2); border: 1px solid var(--border);
+      transition: all 0.3s;
+    }
+    .streak-dot.active { background: var(--accent); border-color: var(--accent); }
+    .streak-dot.today { background: var(--mode-color); border-color: var(--mode-color); box-shadow: 0 0 6px var(--mode-color); }
+
+    /* ══════════════════════════════════════
+       CATEGORY GRID
+    ══════════════════════════════════════ */
+    .category-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+      gap: 9px; margin-bottom: 36px;
+    }
+    .cat-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); padding: 11px 14px; border-radius: 10px;
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .cat-btn:hover { border-color: rgba(201,169,110,0.35); color: var(--accent); }
+    .cat-btn.selected {
+      border-color: var(--mode-color); color: var(--mode-color);
+      background: var(--mode-glow);
+    }
+
+    /* ══════════════════════════════════════
+       SCHEDULE PANEL
+    ══════════════════════════════════════ */
+    .schedule-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px 28px; margin-bottom: 36px;
+    }
+    .schedule-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .schedule-label {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--muted); flex: 1; min-width: 100px;
+    }
+    .time-input {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 17px; outline: none;
+      transition: border-color 0.2s; width: 124px;
+    }
+    .time-input:focus { border-color: var(--accent); }
+    .notify-btn {
+      background: linear-gradient(135deg, var(--accent), #b88a50);
+      border: none; color: #0a0a0f; padding: 10px 22px;
+      border-radius: 8px; font-family: 'DM Mono', monospace;
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .notify-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,169,110,0.3); }
+    .notify-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .notify-status {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.1em; margin-top: 14px; padding: 9px 12px;
+      border-radius: 6px; display: none;
+    }
+    .notify-status.success { display:block; background:rgba(120,200,120,0.07); border:1px solid rgba(120,200,120,0.2); color:var(--success); }
+    .notify-status.error   { display:block; background:rgba(224,92,92,0.07); border:1px solid rgba(224,92,92,0.2); color:var(--danger); }
+    .notify-status.info    { display:block; background:rgba(139,111,199,0.07); border:1px solid rgba(139,111,199,0.2); color:var(--accent2); }
+
+    /* ══════════════════════════════════════
+       QUOTE IMAGE GENERATOR  ← NEW
+    ══════════════════════════════════════ */
+    .image-gen-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px 28px; margin-bottom: 36px;
+    }
+    .image-gen-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px;
+    }
+    .image-gen-title {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--text2);
+    }
+    .image-gen-badge {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--accent2); border: 1px solid rgba(139,111,199,0.25);
+      padding: 3px 10px; border-radius: 100px;
+    }
+
+    /* Canvas preview */
+    .canvas-preview-wrap {
+      position: relative; border-radius: 12px; overflow: hidden;
+      background: #000; margin-bottom: 16px;
+      aspect-ratio: 9/16; max-height: 320px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #quote-canvas {
+      display: block; max-width: 100%; max-height: 320px;
+      border-radius: 12px; margin: 0 auto;
+    }
+    .canvas-placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; color: var(--muted);
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.15em; text-transform: uppercase;
+    }
+    .canvas-placeholder svg { width: 32px; height: 32px; opacity: 0.3; }
+
+    /* Style picker */
+    .card-style-row {
+      display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .style-btn {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--muted); padding: 7px 14px; border-radius: 7px;
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s; flex: 1; text-align: center;
+    }
+    .style-btn:hover { border-color: var(--border2); color: var(--text); }
+    .style-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(201,169,110,0.07); }
+
+    /* Action row */
+    .image-gen-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .img-action-btn {
+      flex: 1; background: var(--bg); border: 1px solid var(--border);
+      color: var(--muted); padding: 11px 16px; border-radius: 9px;
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .img-action-btn:hover { border-color: var(--mode-color); color: var(--mode-color); background: var(--mode-glow); }
+    .img-action-btn.primary {
+      background: linear-gradient(135deg, var(--accent), #b88a50);
+      border-color: transparent; color: #0a0a0f;
+    }
+    .img-action-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,169,110,0.3); color: #0a0a0f; }
+    .img-action-btn svg { width: 14px; height: 14px; }
+
+    /* ══════════════════════════════════════
+       FAVORITES
+    ══════════════════════════════════════ */
+    .favorites-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 48px; }
+    .fav-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 22px;
+      display: flex; gap: 14px; align-items: flex-start;
+      transition: border-color 0.2s;
+    }
+    .fav-item:hover { border-color: var(--border2); }
+    .fav-quote { flex: 1; font-size: 15px; font-weight: 300; font-style: italic; line-height: 1.6; color: var(--text); }
+    .fav-meta { display: flex; gap: 8px; margin-top: 7px; align-items: center; }
+    .fav-cat {
+      font-family: 'DM Mono', monospace; font-size: 9px;
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent2);
+    }
+    .fav-mode-tag {
+      font-family: 'DM Mono', monospace; font-size: 8px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 100px;
+    }
+    .fav-mode-tag.wisdom { background: rgba(201,169,110,0.1); color: #c9a96e; }
+    .fav-mode-tag.brutal { background: rgba(224,92,92,0.1); color: #e05c5c; }
+    .fav-mode-tag.calm   { background: rgba(123,196,212,0.1); color: #7bc4d4; }
+    .fav-remove {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 15px; padding: 2px;
+      transition: color 0.2s; flex-shrink: 0; margin-top: 1px;
+    }
+    .fav-remove:hover { color: var(--danger); }
+    .empty-favorites {
+      text-align: center; padding: 28px;
+      color: var(--muted); font-style: italic; font-size: 16px;
+    }
+
+    /* ══════════════════════════════════════
+       INSTALL BANNER
+    ══════════════════════════════════════ */
+    .install-banner {
+      background: linear-gradient(135deg, rgba(139,111,199,0.1), rgba(201,169,110,0.06));
+      border: 1px solid rgba(139,111,199,0.22); border-radius: 14px;
+      padding: 18px 22px; display: flex; align-items: center; gap: 14px;
+      margin-bottom: 36px; cursor: pointer; transition: all 0.2s;
+    }
+    .install-banner:hover { border-color: rgba(139,111,199,0.38); transform: translateY(-1px); }
+    .install-icon { font-size: 26px; }
+    .install-text { flex: 1; }
+    .install-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .install-sub { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 22px 0 36px;
+      text-align: center; font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 0.18em; color: var(--muted);
+    }
+
+    /* ══════════════════════════════════════
+       TOAST
+    ══════════════════════════════════════ */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2); border: 1px solid var(--border2);
+      color: var(--text); padding: 11px 22px; border-radius: 100px;
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      letter-spacing: 0.08em; white-space: nowrap; z-index: 9999;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ══════════════════════════════════════
+       ANIMATIONS
+    ══════════════════════════════════════ */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes streakPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(201,169,110,0.5); }
+      50%  { box-shadow: 0 0 0 10px rgba(201,169,110,0); }
+      100% { box-shadow: 0 0 0 0 rgba(201,169,110,0); }
+    }
+    @keyframes newStreak {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    /* ══════════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════════ */
+    @media (max-width: 520px) {
+      .mode-selector { grid-template-columns: repeat(3,1fr); }
+      .mode-desc { display: none; }
+      .category-grid { grid-template-columns: repeat(2,1fr); }
+      .schedule-row { flex-direction: column; align-items: stretch; }
+      .time-input, .notify-btn { width: 100%; }
+      .streak-panel { flex-direction: column; gap: 16px; }
+      .streak-divider { width: 100%; height: 1px; }
+      #app { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ══ HEADER ══════════════════════════════════ -->
+  <header>
+    <div class="logo">
+      <div class="logo-name">MindShift</div>
+      <div class="logo-sub">Daily AI Wisdom</div>
+    </div>
+    <div class="header-right">
+      <div class="streak-badge" id="streak-badge">
+        <span class="streak-fire">🔥</span>
+        <span class="streak-count" id="streak-count">0</span>
+        <span class="streak-label">day</span>
+        <div class="streak-tooltip" id="streak-tooltip">
+          <div class="streak-tooltip-title">Your Streak</div>
+          <div class="streak-tooltip-row">Current: <span id="tt-current">0</span> days</div>
+          <div class="streak-tooltip-row">Longest: <span id="tt-longest">0</span> days</div>
+          <div class="streak-tooltip-row">Total quotes: <span id="tt-total">0</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ PERSONALITY MODE SELECTOR ══════════════ -->
+  <div class="mode-section">
+    <div class="mode-label">Quote Personality</div>
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="wisdom" onclick="selectMode('wisdom')">
+        <span class="mode-icon">🌌</span>
+        <span class="mode-name">Deep Wisdom</span>
+        <span class="mode-desc">Philosophical &amp; timeless</span>
+      </button>
+      <button class="mode-btn" data-mode="brutal" onclick="selectMode('brutal')">
+        <span class="mode-icon">⚡</span>
+        <span class="mode-name">Brutal Truth</span>
+        <span class="mode-desc">Direct &amp; confronting</span>
+      </button>
+      <button class="mode-btn" data-mode="calm" onclick="selectMode('calm')">
+        <span class="mode-icon">🌿</span>
+        <span class="mode-name">Calm Mind</span>
+        <span class="mode-desc">Peaceful &amp; reflective</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ QUOTE STAGE ══════════════════════════════ -->
+  <div class="quote-stage" id="quote-stage">
+    <div class="quote-loading" id="quote-loading">
+      <div class="loading-ring"></div>
+      <div class="loading-text">Summoning wisdom</div>
+      <div class="loading-mode" id="loading-mode-text">Deep Wisdom mode</div>
+    </div>
+    <div id="quote-display" style="display:none;">
+      <div class="quote-category-pill" id="quote-cat-pill">Philosophy</div>
+      <div class="quote-text" id="quote-text">
+        <span class="quote-mark">"</span><span id="quote-body"></span><span class="quote-mark">"</span>
+      </div>
+      <div class="quote-actions">
+        <button class="action-btn" id="fav-btn" onclick="toggleFavorite()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          Save
+        </button>
+        <button class="action-btn" onclick="shareQuote()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          Share
+        </button>
+        <button class="action-btn" onclick="scrollToImageGen()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          Create Card
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GENERATE BUTTON ══════════════════════════ -->
+  <button class="generate-btn" id="gen-btn" onclick="generateQuote()">
+    ✦ &nbsp;Generate new wisdom&nbsp; ✦
+  </button>
+
+  <!-- ══ STREAK PANEL ══════════════════════════════ -->
+  <div class="section-divider">
+    <div class="divider-line"></div><div class="divider-label">Streak</div><div class="divider-line"></div>
+  </div>
+  <div class="streak-panel">
+    <div class="streak-big">
+      <div class="streak-big-num" id="streak-big">0</div>
+      <div class="streak-big-label">Day Streak 🔥</div>
+    </div>
+    <div class="streak-divider"></div>
+    <div class="streak-details">
+      <div class="streak-detail-row">
+        <span class="streak-detail-key">Longest streak</span>
+        <span class="streak-detail-val" id="streak-longest">0 days</span>
+      </div>
+      <div class="streak-detail-row">
+        <span class="streak-detail-key">Total quotes seen</span>
+        <span class="streak-detail-val" id="streak-total">0</span>
+      </div>
+      <div class="streak-detail-row">
+        <span class="streak-detail-key">Last 7 days</span>
+        <span></span>
+      </div>
+      <div class="streak-dots" id="streak-dots"></div>
+    </div>
+  </div>
+
+  <!-- ══ CATEGORIES ════════════════════════════════ -->
+  <div class="section-divider">
+    <div class="divider-line"></div><div class="divider-label">Category</div><div class="divider-line"></div>
+  </div>
+  <div class="category-grid" id="category-grid"></div>
+
+  <!-- ══ IMAGE GENERATOR ══════════════════════════ -->
+  <div class="section-divider">
+    <div class="divider-line"></div><div class="divider-label">Share Card</div><div class="divider-line"></div>
+  </div>
+  <div class="image-gen-panel" id="image-gen-panel">
+    <div class="image-gen-header">
+      <span class="image-gen-title">Quote Card Generator</span>
+      <span class="image-gen-badge">Canvas</span>
+    </div>
+
+    <!-- Canvas style picker -->
+    <div class="card-style-row">
+      <button class="style-btn active" data-style="dark"   onclick="selectCardStyle('dark')">Dark</button>
+      <button class="style-btn" data-style="gold"   onclick="selectCardStyle('gold')">Gold</button>
+      <button class="style-btn" data-style="midnight" onclick="selectCardStyle('midnight')">Midnight</button>
+      <button class="style-btn" data-style="minimal" onclick="selectCardStyle('minimal')">Minimal</button>
+    </div>
+
+    <!-- Canvas preview -->
+    <div class="canvas-preview-wrap">
+      <canvas id="quote-canvas" width="1080" height="1920" style="display:none;"></canvas>
+      <div class="canvas-placeholder" id="canvas-placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        Generate a quote first
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="image-gen-actions">
+      <button class="img-action-btn primary" onclick="renderQuoteCard()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Generate Card
+      </button>
+      <button class="img-action-btn" id="download-btn" onclick="downloadCard()" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download
+      </button>
+      <button class="img-action-btn" id="share-card-btn" onclick="shareCard()" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        Share
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ SCHEDULE ════════════════════════════════ -->
+  <div class="section-divider">
+    <div class="divider-line"></div><div class="divider-label">Daily Delivery</div><div class="divider-line"></div>
+  </div>
+  <div class="schedule-panel">
+    <div class="schedule-row">
+      <div class="schedule-label">Deliver wisdom at</div>
+      <input type="time" class="time-input" id="notify-time" value="08:00" />
+      <button class="notify-btn" id="notify-btn" onclick="scheduleNotification()">Activate</button>
+    </div>
+    <div class="notify-status" id="notify-status"></div>
+  </div>
+
+  <!-- ══ INSTALL BANNER ══════════════════════════ -->
+  <div class="install-banner" id="install-banner" style="display:none;" onclick="installPWA()">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <div class="install-title">Install MindShift</div>
+      <div class="install-sub">Add to home screen for daily notifications</div>
+    </div>
+    <div style="color:var(--accent2);font-size:20px">›</div>
+  </div>
+
+  <!-- ══ FAVORITES ════════════════════════════════ -->
+  <div class="section-divider">
+    <div class="divider-line"></div><div class="divider-label">Saved Wisdom</div><div class="divider-line"></div>
+  </div>
+  <div class="favorites-list" id="favorites-list"></div>
+
+  <footer>MindShift · AI-generated wisdom · Every day is a fresh start</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+
+// ════════════════════════════════════════
+//  CONSTANTS & CONFIG
+// ════════════════════════════════════════
+const CATEGORIES = [
+  { id: 'discipline',   label: 'Discipline',      emoji: '⚔️'  },
+  { id: 'stoicism',     label: 'Stoicism',         emoji: '🗿'  },
+  { id: 'success',      label: 'Success',          emoji: '🏔️'  },
+  { id: 'philosophy',   label: 'Life Philosophy',  emoji: '🌌'  },
+  { id: 'focus',        label: 'Focus',            emoji: '🎯'  },
+  { id: 'resilience',   label: 'Resilience',       emoji: '🔥'  },
+  { id: 'self_respect', label: 'Self-Respect',     emoji: '👑'  },
+  { id: 'consistency',  label: 'Consistency',      emoji: '⏳'  },
+];
+
+const MODES = {
+  wisdom: {
+    name: 'Deep Wisdom',
+    tone: 'in the style of Marcus Aurelius, Rainer Maria Rilke, and Albert Camus — philosophical, introspective, emotionally vast',
+    loadingText: 'Deep Wisdom mode',
+  },
+  brutal: {
+    name: 'Brutal Truth',
+    tone: 'direct, confronting, uncomfortably honest — cut through illusions without mercy, no comfort, pure signal',
+    loadingText: 'Brutal Truth mode',
+  },
+  calm: {
+    name: 'Calm Mind',
+    tone: 'peaceful, meditative, Zen-like — soft power, stillness, quiet clarity like Thich Nhat Hanh or Laozi',
+    loadingText: 'Calm Mind mode',
+  },
+};
+
+// Card styles for the image generator
+const CARD_STYLES = {
+  dark: {
+    bg: ['#0a0a0f', '#12121e'],
+    text: '#e8e4d8',
+    accent: '#c9a96e',
+    accent2: '#8b6fc7',
+    muted: 'rgba(232,228,216,0.35)',
+  },
+  gold: {
+    bg: ['#1a1200', '#2a1e00'],
+    text: '#f5e6c8',
+    accent: '#f0c060',
+    accent2: '#d4a035',
+    muted: 'rgba(245,230,200,0.35)',
+  },
+  midnight: {
+    bg: ['#060614', '#0d0d24'],
+    text: '#d8d4f0',
+    accent: '#9b7fd4',
+    accent2: '#6b4fb8',
+    muted: 'rgba(216,212,240,0.35)',
+  },
+  minimal: {
+    bg: ['#f5f2ee', '#ede8e0'],
+    text: '#1a1814',
+    accent: '#8b6a35',
+    accent2: '#5a4a6a',
+    muted: 'rgba(26,24,20,0.4)',
+  },
+};
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem('mindshift_v3') || '{}');
+  } catch { return {}; }
+}
+
+function saveState(s) {
+  try { localStorage.setItem('mindshift_v3', JSON.stringify(s)); } catch {}
+}
+
+let state = {
+  currentQuote: null,
+  currentCategory: 'philosophy',
+  currentMode: 'wisdom',
+  currentCardStyle: 'dark',
+  favorites: [],
+  seenHashes: [],
+  streak: 0,
+  longestStreak: 0,
+  lastVisitDate: null,
+  totalQuotesSeen: 0,
+  visitDates: [],           // array of YYYY-MM-DD strings (last 30)
+  notifyTime: '08:00',
+  notifyActive: false,
+  ...loadState()
+};
+
+let isGenerating = false;
+let deferredInstallPrompt = null;
+let canvasRendered = false;
+
+// ════════════════════════════════════════
+//  STREAK SYSTEM  ← NEW
+// ════════════════════════════════════════
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+}
+
+function updateStreak() {
+  const today = getTodayStr();
+  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+  const lastVisit = state.lastVisitDate;
+  let newStreak = state.streak;
+  let isNewDay = false;
+
+  if (lastVisit === today) {
+    // Already visited today — no change
+  } else if (lastVisit === yesterday) {
+    // Consecutive day — increment
+    newStreak += 1;
+    isNewDay = true;
+  } else if (!lastVisit) {
+    // First time ever
+    newStreak = 1;
+    isNewDay = true;
+  } else {
+    // Streak broken
+    newStreak = 1;
+    isNewDay = true;
+  }
+
+  state.streak = newStreak;
+  state.longestStreak = Math.max(state.longestStreak || 0, newStreak);
+  state.lastVisitDate = today;
+
+  // Track visit dates for the 7-day calendar
+  if (!state.visitDates) state.visitDates = [];
+  if (!state.visitDates.includes(today)) {
+    state.visitDates.push(today);
+    // Keep last 30 days only
+    if (state.visitDates.length > 30) state.visitDates = state.visitDates.slice(-30);
+  }
+
+  saveState(state);
+  renderStreakUI(isNewDay && lastVisit !== null);
+}
+
+function incrementQuotesSeen() {
+  state.totalQuotesSeen = (state.totalQuotesSeen || 0) + 1;
+  saveState(state);
+  renderStreakUI(false);
+}
+
+function renderStreakUI(animate) {
+  const count = state.streak || 0;
+  const longest = state.longestStreak || 0;
+  const total = state.totalQuotesSeen || 0;
+
+  // Header badge
+  document.getElementById('streak-count').textContent = count;
+  // Big panel number
+  document.getElementById('streak-big').textContent = count;
+  document.getElementById('streak-longest').textContent = longest + (longest === 1 ? ' day' : ' days');
+  document.getElementById('streak-total').textContent = total;
+
+  // Tooltip
+  document.getElementById('tt-current').textContent = count;
+  document.getElementById('tt-longest').textContent = longest;
+  document.getElementById('tt-total').textContent = total;
+
+  // 7-day dot calendar
+  const dotsEl = document.getElementById('streak-dots');
+  const today = getTodayStr();
+  const dots = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+    const active = (state.visitDates || []).includes(d);
+    const isToday = d === today;
+    dots.push(`<div class="streak-dot ${isToday ? 'today' : active ? 'active' : ''}" title="${d}"></div>`);
+  }
+  dotsEl.innerHTML = dots.join('');
+
+  // Milestone animation
+  if (animate && [3, 7, 14, 21, 30, 60, 100].includes(count)) {
+    const badge = document.getElementById('streak-badge');
+    badge.classList.add('milestone');
+    setTimeout(() => badge.classList.remove('milestone'), 1200);
+    document.getElementById('streak-big').style.animation = 'newStreak 0.5s ease';
+    setTimeout(() => document.getElementById('streak-big').style.animation = '', 500);
+    showToast(`🔥 ${count}-day streak! Keep going.`);
+  }
+}
+
+// ════════════════════════════════════════
+//  PERSONALITY MODE  ← NEW
+// ════════════════════════════════════════
+function selectMode(mode) {
+  state.currentMode = mode;
+  saveState(state);
+
+  // Update button states
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  // Update body class for theme
+  document.body.className = `mode-${mode}`;
+
+  // Update loading text
+  document.getElementById('loading-mode-text').textContent = MODES[mode].loadingText;
+
+  // Re-generate quote in new mode
+  generateQuote();
+}
+
+// ════════════════════════════════════════
+//  AI QUOTE GENERATION
+// ════════════════════════════════════════
+function buildPrompt(categoryLabel, mode) {
+  const modeConfig = MODES[mode] || MODES.wisdom;
+  return `Generate a single, completely original motivational quote about "${categoryLabel}" ${modeConfig.tone}.
+
+Rules:
+- Maximum 22 words
+- Written in second or third person (NOT first person)
+- No motivational clichés (no: hustle, grind, mindset, manifest, crush it, beast mode, you got this)
+- Must feel earned through real suffering or clarity — not a poster slogan
+- Structurally interesting: use paradox, tension, or an unexpected turn
+
+Respond with ONLY the quote text. No quotation marks. No explanation.`;
+}
+
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return h.toString(36);
+}
+
+async function generateQuote(retries = 3) {
+  if (isGenerating) return;
+  isGenerating = true;
+  showLoading(true);
+  document.getElementById('gen-btn').disabled = true;
+
+  const cat = CATEGORIES.find(c => c.id === state.currentCategory) || CATEGORIES[3];
+  const prompt = buildPrompt(cat.label, state.currentMode);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) throw new Error('API ' + res.status);
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text?.trim();
+    if (!raw) throw new Error('empty');
+
+    const quote = raw.replace(/^["'"'"']+|["'"'"']+$/g, '').trim();
+    const h = hashStr(quote);
+
+    // Deduplicate
+    if ((state.seenHashes || []).includes(h) && retries > 0) {
+      isGenerating = false;
+      return generateQuote(retries - 1);
+    }
+
+    if (!state.seenHashes) state.seenHashes = [];
+    state.seenHashes.push(h);
+    if (state.seenHashes.length > 300) state.seenHashes = state.seenHashes.slice(-150);
+
+    state.currentQuote = {
+      text: quote,
+      category: cat.id,
+      catLabel: cat.label,
+      mode: state.currentMode,
+      hash: h,
+    };
+
+    saveState(state);
+    displayQuote(quote, cat.label);
+    incrementQuotesSeen();
+    canvasRendered = false; // invalidate cached canvas
+
+  } catch (err) {
+    console.error(err);
+    const fallbacks = {
+      wisdom: [
+        "The mind that is still finds more truth than the mind that is always seeking.",
+        "Every distraction is a vote against the life you say you want.",
+        "Stillness is not absence of movement. It is presence of purpose.",
+      ],
+      brutal: [
+        "Most of your suffering is a story you keep choosing to repeat.",
+        "Comfort is the enemy wearing the face of a friend.",
+        "You already know what you need to do. The rest is excuses.",
+      ],
+      calm: [
+        "Breathe. The storm that feels eternal passes through without a name.",
+        "The river does not fight its banks. It simply finds its way.",
+        "Peace is not found at the end of the path. It is the path.",
+      ],
+    };
+    const pool = fallbacks[state.currentMode] || fallbacks.wisdom;
+    const quote = pool[Math.floor(Math.random() * pool.length)];
+    state.currentQuote = {
+      text: quote,
+      category: cat.id,
+      catLabel: cat.label,
+      mode: state.currentMode,
+      hash: hashStr(quote),
+    };
+    displayQuote(quote, cat.label);
+    showToast('Using cached wisdom — check connection');
+  } finally {
+    isGenerating = false;
+    document.getElementById('gen-btn').disabled = false;
+  }
+}
+
+function showLoading(show) {
+  document.getElementById('quote-loading').style.display = show ? 'flex' : 'none';
+  document.getElementById('quote-display').style.display = show ? 'none' : 'block';
+}
+
+function displayQuote(text, catLabel) {
+  showLoading(false);
+  document.getElementById('quote-body').textContent = text;
+  document.getElementById('quote-cat-pill').textContent = catLabel;
+
+  // Re-run animations
+  const el = document.getElementById('quote-display');
+  el.style.display = 'block';
+  el.querySelectorAll('.quote-category-pill, .quote-text, .quote-actions').forEach(e => {
+    e.style.animation = 'none';
+    e.offsetHeight; // reflow
+    e.style.animation = '';
+  });
+  updateFavBtn();
+}
+
+// ════════════════════════════════════════
+//  CATEGORIES
+// ════════════════════════════════════════
+function renderCategories() {
+  document.getElementById('category-grid').innerHTML = CATEGORIES.map(cat => `
+    <button class="cat-btn ${cat.id === state.currentCategory ? 'selected' : ''}"
+            onclick="selectCategory('${cat.id}')">
+      ${cat.emoji}&nbsp; ${cat.label}
+    </button>`).join('');
+}
+
+function selectCategory(id) {
+  state.currentCategory = id;
+  saveState(state);
+  renderCategories();
+  generateQuote();
+}
+
+// ════════════════════════════════════════
+//  FAVORITES
+// ════════════════════════════════════════
+function toggleFavorite() {
+  if (!state.currentQuote) return;
+  const { hash } = state.currentQuote;
+  if (!state.favorites) state.favorites = [];
+  const idx = state.favorites.findIndex(f => f.hash === hash);
+  if (idx >= 0) {
+    state.favorites.splice(idx, 1);
+    showToast('Removed from saved');
+  } else {
+    state.favorites.unshift({ ...state.currentQuote });
+    showToast('Saved ✦');
+  }
+  saveState(state);
+  updateFavBtn();
+  renderFavorites();
+}
+
+function updateFavBtn() {
+  if (!state.currentQuote) return;
+  const saved = (state.favorites || []).some(f => f.hash === state.currentQuote.hash);
+  const btn = document.getElementById('fav-btn');
+  btn.classList.toggle('active', saved);
+  btn.querySelector('svg').setAttribute('fill', saved ? 'currentColor' : 'none');
+}
+
+function removeFavorite(hash) {
+  state.favorites = (state.favorites || []).filter(f => f.hash !== hash);
+  saveState(state);
+  renderFavorites();
+  updateFavBtn();
+  showToast('Removed');
+}
+
+function renderFavorites() {
+  const list = document.getElementById('favorites-list');
+  const favs = state.favorites || [];
+  if (favs.length === 0) {
+    list.innerHTML = '<div class="empty-favorites">Your saved wisdom will appear here…</div>';
+    return;
+  }
+  list.innerHTML = favs.map(f => `
+    <div class="fav-item">
+      <div style="flex:1">
+        <div class="fav-quote">"${esc(f.text)}"</div>
+        <div class="fav-meta">
+          <span class="fav-cat">${esc(f.catLabel || f.category)}</span>
+          ${f.mode ? `<span class="fav-mode-tag ${f.mode}">${MODES[f.mode]?.name || f.mode}</span>` : ''}
+        </div>
+      </div>
+      <button class="fav-remove" onclick="removeFavorite('${f.hash}')" title="Remove">✕</button>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+//  QUOTE IMAGE GENERATOR  ← NEW
+// ════════════════════════════════════════
+function selectCardStyle(style) {
+  state.currentCardStyle = style;
+  saveState(state);
+  document.querySelectorAll('.style-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.style === style)
+  );
+  // Re-render if canvas already has content
+  if (canvasRendered) renderQuoteCard();
+}
+
+function scrollToImageGen() {
+  document.getElementById('image-gen-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => renderQuoteCard(), 400);
+}
+
+async function renderQuoteCard() {
+  if (!state.currentQuote) {
+    showToast('Generate a quote first');
+    return;
+  }
+
+  const canvas = document.getElementById('quote-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1920;
+  canvas.width = W; canvas.height = H;
+
+  const style = CARD_STYLES[state.currentCardStyle] || CARD_STYLES.dark;
+  const quote = state.currentQuote;
+
+  // ── BACKGROUND GRADIENT ──
+  const bgGrad = ctx.createLinearGradient(0, 0, W * 0.3, H);
+  bgGrad.addColorStop(0, style.bg[0]);
+  bgGrad.addColorStop(1, style.bg[1]);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── AMBIENT GLOW ──
+  const glowGrad = ctx.createRadialGradient(W * 0.2, H * 0.3, 0, W * 0.2, H * 0.3, W * 0.8);
+  glowGrad.addColorStop(0, hexToRgba(style.accent, 0.07));
+  glowGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowGrad2 = ctx.createRadialGradient(W * 0.8, H * 0.7, 0, W * 0.8, H * 0.7, W * 0.7);
+  glowGrad2.addColorStop(0, hexToRgba(style.accent2, 0.06));
+  glowGrad2.addColorStop(1, 'transparent');
+  ctx.fillStyle = glowGrad2;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── DECORATIVE LINES ──
+  ctx.strokeStyle = hexToRgba(style.accent, 0.12);
+  ctx.lineWidth = 1;
+  // Top-left accent line
+  ctx.beginPath(); ctx.moveTo(80, 120); ctx.lineTo(300, 120); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(80, 120); ctx.lineTo(80, 340); ctx.stroke();
+  // Bottom-right accent line
+  ctx.beginPath(); ctx.moveTo(W - 80, H - 120); ctx.lineTo(W - 300, H - 120); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W - 80, H - 120); ctx.lineTo(W - 80, H - 340); ctx.stroke();
+
+  // ── BRANDING ──
+  ctx.font = '400 52px "DM Mono", monospace';
+  ctx.fillStyle = style.accent;
+  ctx.letterSpacing = '8px';
+  ctx.fillText('MINDSHIFT', 108, 170);
+
+  ctx.font = '300 28px "DM Mono", monospace';
+  ctx.fillStyle = style.muted;
+  ctx.letterSpacing = '5px';
+  ctx.fillText('DAILY WISDOM', 110, 218);
+
+  // ── CATEGORY PILL ──
+  const catText = (quote.catLabel || quote.category || 'WISDOM').toUpperCase();
+  const modeText = (MODES[quote.mode]?.name || 'Deep Wisdom').toUpperCase();
+  const pillText = `${catText}  ·  ${modeText}`;
+
+  ctx.font = '400 26px "DM Mono", monospace';
+  const pillW = ctx.measureText(pillText).width + 60;
+  const pillX = (W - pillW) / 2;
+  const pillY = H * 0.38;
+
+  // Pill background
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY - 34, pillW, 52, 26);
+  ctx.fillStyle = hexToRgba(style.accent2, 0.15);
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(style.accent2, 0.35);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = style.accent2;
+  ctx.textAlign = 'center';
+  ctx.fillText(pillText, W / 2, pillY);
+
+  // ── QUOTE MARKS ──
+  ctx.font = 'italic 300 220px "Cormorant Garamond", serif';
+  ctx.fillStyle = hexToRgba(style.accent, 0.12);
+  ctx.textAlign = 'center';
+  ctx.fillText('"', W / 2 - 380, H * 0.52);
+
+  // ── QUOTE TEXT ──
+  ctx.textAlign = 'center';
+  ctx.fillStyle = style.text;
+
+  const words = quote.text.split(' ');
+  const maxW = W - 200; // padding 100 each side
+  const lineH = 90;
+  let lines = [], cur = '';
+
+  // Use a large serif font for the quote
+  ctx.font = 'italic 300 72px "Cormorant Garamond", serif';
+
+  for (const word of words) {
+    const test = cur ? cur + ' ' + word : word;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur); cur = word;
+    } else { cur = test; }
+  }
+  if (cur) lines.push(cur);
+
+  const totalTextH = lines.length * lineH;
+  const startY = H / 2 - totalTextH / 2 + 20;
+
+  lines.forEach((line, i) => {
+    ctx.fillText(line, W / 2, startY + i * lineH);
+  });
+
+  // ── CLOSING QUOTE MARK ──
+  ctx.font = 'italic 300 220px "Cormorant Garamond", serif';
+  ctx.fillStyle = hexToRgba(style.accent, 0.12);
+  ctx.fillText('"', W / 2 + 380, startY + totalTextH + 60);
+
+  // ── SEPARATOR LINE ──
+  const sepY = H * 0.73;
+  ctx.strokeStyle = hexToRgba(style.accent, 0.25);
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 120, sepY); ctx.lineTo(W / 2 + 120, sepY); ctx.stroke();
+
+  // ── BOTTOM TAGLINE ──
+  ctx.font = '300 32px "DM Mono", monospace';
+  ctx.fillStyle = style.muted;
+  ctx.letterSpacing = '4px';
+  ctx.textAlign = 'center';
+  ctx.fillText('mindshift.app', W / 2, H * 0.83);
+
+  // ── NOISE GRAIN overlay (subtle) ──
+  // (skipped for canvas perf — looks clean without)
+
+  // Show canvas, hide placeholder
+  canvas.style.display = 'block';
+  document.getElementById('canvas-placeholder').style.display = 'none';
+  document.getElementById('download-btn').style.display = 'flex';
+  document.getElementById('share-card-btn').style.display = 'flex';
+  canvasRendered = true;
+
+  showToast('Card generated ✦');
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function downloadCard() {
+  const canvas = document.getElementById('quote-canvas');
+  const link = document.createElement('a');
+  const safeText = (state.currentQuote?.text || 'quote').slice(0, 30).replace(/[^a-z0-9]/gi, '_');
+  link.download = `mindshift_${safeText}.png`;
+  link.href = canvas.toDataURL('image/png', 1.0);
+  link.click();
+  showToast('Image downloaded ✦');
+}
+
+async function shareCard() {
+  const canvas = document.getElementById('quote-canvas');
+  if (!navigator.share && !navigator.clipboard) {
+    downloadCard(); return;
+  }
+  try {
+    canvas.toBlob(async (blob) => {
+      if (navigator.share && navigator.canShare({ files: [new File([blob], 'mindshift.png', { type: 'image/png' })] })) {
+        await navigator.share({
+          files: [new File([blob], 'mindshift.png', { type: 'image/png' })],
+          title: 'MindShift Wisdom',
+          text: `"${state.currentQuote?.text}"`,
+        });
+      } else {
+        downloadCard();
+      }
+    }, 'image/png');
+  } catch (e) {
+    downloadCard();
+  }
+}
+
+// ════════════════════════════════════════
+//  TEXT SHARE
+// ════════════════════════════════════════
+async function shareQuote() {
+  if (!state.currentQuote) return;
+  const text = `"${state.currentQuote.text}" — MindShift`;
+  try {
+    if (navigator.share) await navigator.share({ text, title: 'MindShift' });
+    else { await navigator.clipboard.writeText(text); showToast('Copied to clipboard'); }
+  } catch { try { await navigator.clipboard.writeText(text); showToast('Copied'); } catch {} }
+}
+
+// ════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════
+async function scheduleNotification() {
+  const time = document.getElementById('notify-time').value;
+  const btn = document.getElementById('notify-btn');
+  btn.disabled = true;
+
+  if (!('Notification' in window)) {
+    showStatus('error', '⚠ Notifications not supported in this browser.'); btn.disabled = false; return;
+  }
+
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    showStatus('error', '⚠ Please allow notifications in browser settings.'); btn.disabled = false; return;
+  }
+
+  state.notifyTime = time; state.notifyActive = true;
+  saveState(state);
+
+  if ('serviceWorker' in navigator) {
+    const reg = await navigator.serviceWorker.ready;
+    reg.active?.postMessage({ type: 'SCHEDULE', time, category: state.currentCategory, mode: state.currentMode });
+    setTimeout(() => reg.active?.postMessage({ type: 'DEMO', category: state.currentCategory, mode: state.currentMode }), 2000);
+  }
+
+  const [h, m] = time.split(':').map(Number);
+  const now = new Date();
+  const next = new Date(); next.setHours(h, m, 0, 0);
+  if (next <= now) next.setDate(next.getDate() + 1);
+  const diff = next - now;
+  const diffH = Math.floor(diff / 3600000);
+  const diffM = Math.floor((diff % 3600000) / 60000);
+  const nextStr = diffH > 0 ? `${diffH}h ${diffM}m` : `${diffM}m`;
+
+  showStatus('success', `✦ Daily wisdom activated — next in ${nextStr}`);
+  btn.disabled = false;
+}
+
+function showStatus(type, msg) {
+  const el = document.getElementById('notify-status');
+  el.className = `notify-status ${type}`;
+  el.textContent = msg;
+}
+
+// ════════════════════════════════════════
+//  PWA
+// ════════════════════════════════════════
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstallPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+async function installPWA() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+  if (outcome === 'accepted') showToast('MindShift installed! ✦');
+}
+
+// ════════════════════════════════════════
+//  SERVICE WORKER
+// ════════════════════════════════════════
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try { await navigator.serviceWorker.register('/sw.js'); } catch {}
+}
+
+// ════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+async function init() {
+  // Restore mode
+  const savedMode = state.currentMode || 'wisdom';
+  document.body.className = `mode-${savedMode}`;
+  document.querySelectorAll('.mode-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.mode === savedMode)
+  );
+  document.getElementById('loading-mode-text').textContent = MODES[savedMode].loadingText;
+
+  // Restore category
+  if (state.currentCategory) {
+    /* restored from state already */
+  }
+
+  // Restore card style
+  document.querySelectorAll('.style-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.style === (state.currentCardStyle || 'dark'))
+  );
+
+  // Restore notify time
+  if (state.notifyTime) document.getElementById('notify-time').value = state.notifyTime;
+  if (state.notifyActive) showStatus('info', `✦ Daily delivery active at ${state.notifyTime}`);
+
+  // Streak
+  updateStreak();
+
+  // Render static UI
+  renderCategories();
+  renderFavorites();
+
+  // Service worker
+  await registerSW();
+
+  // Generate first quote
+  await generateQuote();
+}
+
+init();
+</script>
+</body>
+</html>
